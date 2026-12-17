@@ -1,0 +1,71 @@
+{
+  "name": "Ridgeworks — Estimate Intake (demo)",
+  "nodes": [
+    {
+      "name": "Ridgeworks Estimate Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [0, 0],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ridgeworks-estimate",
+        "responseMode": "responseNode",
+        "options": { "allowedOrigins": "*" }
+      }
+    },
+    {
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [224, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $json.body || $json;\nconst s = (v) => String(v == null ? '' : v).trim();\nconst name = s(raw.name);\nif (!name) { throw new Error('Name is required'); }\nconst phone = s(raw.phone);\nconst zip = s(raw.zip);\nconst roof = s(raw.roof);\nconst age = s(raw.age);\nconst when = s(raw.when);\nconst issue = s(raw.issue).slice(0, 1000);\nconst tg = ['Ridgeworks demo estimate', name + (phone ? ' - ' + phone : ''), [zip, roof, age].filter(Boolean).join(' | '), issue].filter(Boolean).join('\\n');\nreturn [{ json: {\n  'Submitted at': new Date().toISOString(),\n  'Source': 'Ridgeworks demo',\n  'Name': name.slice(0, 120),\n  'Email': '',\n  'Phone': phone.slice(0, 40),\n  'City or ZIP': zip.slice(0, 80),\n  'Current roof': roof.slice(0, 60),\n  'Roof age': age.slice(0, 60),\n  'Best time to call': when.slice(0, 60),\n  'Summary': issue,\n  tg_message: tg\n} }];"
+      }
+    },
+    {
+      "name": "Append to Intake Tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [448, 0],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Intake", "mode": "name" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {} },
+        "options": { "handlingExtraData": "insertInNewColumn" }
+      }
+    },
+    {
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [672, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": { "ok": true }
+      }
+    },
+    {
+      "name": "Notify Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [896, 0],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $('Normalize Input').item.json.tg_message }}",
+        "additionalFields": { "appendAttribution": false }
+      }
+    }
+  ],
+  "connections": {
+    "Ridgeworks Estimate Webhook": { "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]] },
+    "Normalize Input": { "main": [[{ "node": "Append to Intake Tab", "type": "main", "index": 0 }]] },
+    "Append to Intake Tab": { "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]] },
+    "Respond OK": { "main": [[{ "node": "Notify Telegram", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

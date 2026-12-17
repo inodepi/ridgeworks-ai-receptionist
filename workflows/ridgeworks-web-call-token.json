@@ -1,0 +1,60 @@
+{
+  "name": "Ridgeworks — Web Call Token",
+  "nodes": [
+    {
+      "name": "Ridgeworks Web Call Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [0, 0],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ridgeworks-web-call",
+        "responseMode": "responseNode",
+        "options": { "allowedOrigins": "*" }
+      }
+    },
+    {
+      "name": "Create Retell Web Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [224, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.retellai.com/v3/create-web-call",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer YOUR_RETELL_API_KEY" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"agent_id\":\"YOUR_RETELL_AGENT_ID\"}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Shape Token Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const d = $json;\nreturn [{ json: { callId: d.call_id, accessToken: d.access_token, transport: d.transport || 'livekit', iceServers: d.ice_servers } }];"
+      }
+    },
+    {
+      "name": "Respond Token",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [672, 0],
+      "parameters": { "respondWith": "firstIncomingItem" }
+    }
+  ],
+  "connections": {
+    "Ridgeworks Web Call Webhook": { "main": [[{ "node": "Create Retell Web Call", "type": "main", "index": 0 }]] },
+    "Create Retell Web Call": { "main": [[{ "node": "Shape Token Response", "type": "main", "index": 0 }]] },
+    "Shape Token Response": { "main": [[{ "node": "Respond Token", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
