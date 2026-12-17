@@ -1,3 +1,5 @@
+const q = $json.query || {};
+if (q.key !== 'YOUR_WEBHOOK_SECRET') { return []; }
 const body = $json.body || $json;
 const call = body.call || body;
 const analysis = call.call_analysis || {};

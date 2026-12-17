@@ -5,26 +5,50 @@
       "name": "Ridgeworks Web Call Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "ridgeworks-web-call",
         "responseMode": "responseNode",
-        "options": { "allowedOrigins": "*" }
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "name": "Rate Limit Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const headers = $json.headers || {};\nconst ip = String(headers['x-forwarded-for'] || headers['x-real-ip'] || 'unknown').split(',')[0].trim();\nconst store = $getWorkflowStaticData('global');\nconst now = Date.now();\nstore.perIp = store.perIp || {};\nstore.global = (store.global || []).filter(t => now - t < 3600000);\nconst list = (store.perIp[ip] || []).filter(t => now - t < 600000);\nif (list.length >= 3 || store.global.length >= 30) { throw new Error('Too many demo calls from this network. Please try again in a few minutes.'); }\nlist.push(now);\nstore.perIp[ip] = list;\nstore.global.push(now);\nreturn [{ json: {} }];"
       }
     },
     {
       "name": "Create Retell Web Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [224, 0],
+      "position": [
+        448,
+        0
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://api.retellai.com/v3/create-web-call",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Authorization", "value": "Bearer YOUR_RETELL_API_KEY" }
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_RETELL_API_KEY"
+            }
           ]
         },
         "sendBody": true,
@@ -37,7 +61,10 @@
       "name": "Shape Token Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [448, 0],
+      "position": [
+        672,
+        0
+      ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "jsCode": "const d = $json;\nreturn [{ json: { callId: d.call_id, accessToken: d.access_token, transport: d.transport || 'livekit', iceServers: d.ice_servers } }];"
@@ -47,14 +74,62 @@
       "name": "Respond Token",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
-      "position": [672, 0],
-      "parameters": { "respondWith": "firstIncomingItem" }
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem"
+      }
     }
   ],
   "connections": {
-    "Ridgeworks Web Call Webhook": { "main": [[{ "node": "Create Retell Web Call", "type": "main", "index": 0 }]] },
-    "Create Retell Web Call": { "main": [[{ "node": "Shape Token Response", "type": "main", "index": 0 }]] },
-    "Shape Token Response": { "main": [[{ "node": "Respond Token", "type": "main", "index": 0 }]] }
+    "Ridgeworks Web Call Webhook": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Check": {
+      "main": [
+        [
+          {
+            "node": "Create Retell Web Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Retell Web Call": {
+      "main": [
+        [
+          {
+            "node": "Shape Token Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Token Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
