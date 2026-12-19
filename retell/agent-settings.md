@@ -4,7 +4,7 @@
 |---|---|
 | Agent name | Ridgeline Roof Works — Inbound Receptionist (demo) |
 | Response engine | Retell LLM (single prompt) |
-| Voice | `retell-Nico` — Retell platform voice (default model) |
+| Voice | `cartesia-Cleo` — Cartesia voice (default model) |
 | Language | `en-US` |
 | Timezone | `America/New_York` |
 | Voice speed | 1.0 |
