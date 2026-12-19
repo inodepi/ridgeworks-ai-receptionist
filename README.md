@@ -44,7 +44,7 @@ The website side (the Ridgeline demo page, roof inspector, estimator, browser-ca
 
 ## Stack
 
-- **Voice:** [Retell AI](https://www.retellai.com/) — single-prompt voice agent, `11labs-Andrew` with `eleven_multilingual_v2`, `en-US`, Retell LLM (`gpt-4.1-mini`), DNC detection on, max 4 min, 30-day retention.
+- **Voice:** [Retell AI](https://www.retellai.com/) — single-prompt voice agent, `11labs-Andrew` with `eleven_v3_conversational`, backchannel on, warm prompt, `en-US`, Retell LLM (`gpt-4.1-mini`), DNC detection on, max 4 min, 30-day retention.
 - **Automation:** n8n (webhooks, Code node, Gmail, Google Sheets, Telegram, HTTP Request).
 - **Site:** Astro static page, vanilla JS, Retell browser client SDK for the in-page test call.
 - **Telephony (optional):** any SIP trunk imported into Retell (e.g. Telnyx) to use a real phone number; the browser call needs no carrier.

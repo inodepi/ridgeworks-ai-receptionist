@@ -4,10 +4,11 @@
 |---|---|
 | Agent name | Ridgeline Roof Works — Inbound Receptionist (demo) |
 | Response engine | Retell LLM (single prompt) |
-| Voice | `11labs-Andrew` (voice model `eleven_multilingual_v2`) |
+| Voice | `11labs-Andrew` — voice model `eleven_v3_conversational`, temperature `1.15` |
 | Language | `en-US` |
 | Timezone | `America/New_York` |
 | Voice speed | 1.0 |
+| Backchannel | on — frequency 0.7 (`mm-hmm`, `right` while the caller talks) |
 | Responsiveness | 1 |
 | Interruption sensitivity | 1 |
 | Begin message delay (ms) | 0 |
