@@ -19,7 +19,11 @@ test('exports use placeholders, not live keys, chat ids or credential ids', () =
   assert.ok(raw.includes('YOUR_TELEGRAM_CHAT_ID'));
   assert.ok(raw.includes('YOUR_WEBHOOK_SECRET'));
   for (const wf of [token, estimate, summary]) assert.ok(wf.nodes.every((n) => !n.credentials));
-  assert.match(node(token, 'Create Retell Web Call').parameters.headerParameters.parameters[0].value, /^Bearer YOUR_RETELL_API_KEY$/);
+  const call = node(token, 'Create Retell Web Call').parameters;
+  assert.equal(call.authentication, 'genericCredentialType');
+  assert.equal(call.genericAuthType, 'httpHeaderAuth');
+  assert.equal(call.headerParameters, undefined);
+  assert.ok(!JSON.stringify(token).includes('Bearer '), 'no inline Bearer header');
 });
 
 test('web-call limiter uses the rightmost proxy IP, prunes stale buckets and caps 3/10min + 30/hour', () => {

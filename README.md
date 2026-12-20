@@ -54,8 +54,10 @@ The website side (the Ridgeline demo page, roof inspector, estimator, browser-ca
 1. **Retell:** create a Retell LLM + voice agent with the prompt and extraction fields from `retell/`. Copy the agent id.
 2. **n8n:** import the three workflow JSONs and fill in the placeholders:
    - `YOUR_EMAIL@example.com` — where the summary goes if you want a copy (currently the email goes to the caller; change `to` in the Code node for tests).
-   - `YOUR_GOOGLE_SHEET_ID`, `YOUR_TELEGRAM_CHAT_ID`
-   - `YOUR_RETELL_API_KEY`, `YOUR_RETELL_AGENT_ID`, `YOUR_WEBHOOK_SECRET` (shared query key on the summary webhook)
+   - `YOUR_GOOGLE_SHEET_ID`, `YOUR_TELEGRAM_CHAT_ID`, `YOUR_RETELL_AGENT_ID`
+   - Create a **Header Auth** credential (for example `Retell API`) with Header Name
+     `Authorization` and Value `Bearer YOUR_RETELL_API_KEY`, and attach it to
+     `Create Retell Web Call`; `YOUR_WEBHOOK_SECRET` is the shared query key on the summary webhook.
    - Attach your own Gmail / Google Sheets / Telegram credentials.
 3. **Retell webhook:** set the agent's webhook URL to `https://YOUR-N8N-HOST/webhook/ridgeworks-call-summary?key=YOUR_WEBHOOK_SECRET`, events: `call_analyzed`. Requests without the key are ignored.
 4. **Site:** the demo page posts the estimate form to `/webhook/ridgeworks-estimate` and requests browser-call tokens from `/webhook/ridgeworks-web-call`.
@@ -65,7 +67,7 @@ The website side (the Ridgeline demo page, roof inspector, estimator, browser-ca
 - **Disclose that the caller is talking to an AI** in the greeting (required in some jurisdictions, and this repo's prompt says it only if asked).
 - **Consent + privacy:** calls are recorded/transcribed. Add a privacy notice and recording consent appropriate to your state/country; shorten the data-retention window if needed.
 - **Harden the public endpoints:** the token webhook uses per-IP (3 per 10 min) and global (30 per hour) throttles stored in workflow static data, pruning stale IP buckets; the estimate form validates fields, rejects honeypot fills and allows 3 per IP per 10 min, 20 per hour globally; the summary webhook requires `?key=YOUR_WEBHOOK_SECRET`. For real public traffic add a CAPTCHA/Turnstile and verify Retell's `x-retell-signature`.
-- **Move the Retell API key into an n8n credential** (Header Auth) instead of the HTTP node header. (Still open in the live build.)
+- **Keep the Retell API key in an n8n credential** (Header Auth) instead of the HTTP node header — the live build now uses a `Retell API` Header Auth credential; do the same on import.
 - **Replace the tailwind fallbacks:** demo quote rates, inspection windows and the fictional company details are sample content, not advice on real pricing.
 - **GoHighLevel / CRM / Google Calendar** can replace the Sheet + email notifications without changing the Retell side.
 
