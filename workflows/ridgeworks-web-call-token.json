@@ -2,53 +2,77 @@
   "name": "Ridgeworks — Web Call Token",
   "nodes": [
     {
+      "id": "9c8eb3f4-1ac8-4478-94cb-41a8b6be2cb0",
       "name": "Ridgeworks Web Call Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 96],
       "parameters": {
         "httpMethod": "POST",
         "path": "ridgeworks-web-call",
         "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "*"
+        "options": { "allowedOrigins": "*" }
+      }
+    },
+    {
+      "id": "3295ae0a-930d-47c8-85d5-f1695f3898b1",
+      "name": "Rate Limit Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [224, 96],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const headers = $json.headers || {};\nconst xff = String(headers['x-forwarded-for'] || '').split(',').map((v) => v.trim()).filter(Boolean);\nconst ip = xff.length ? xff[xff.length - 1] : String(headers['x-real-ip'] || 'unknown');\nconst now = Date.now();\nconst store = $getWorkflowStaticData('global');\nstore.perIp = store.perIp || {};\nstore.global = (store.global || []).filter((t) => now - t < 3600000);\nfor (const key of Object.keys(store.perIp)) {\n  const kept = (store.perIp[key] || []).filter((t) => now - t < 600000);\n  if (kept.length) store.perIp[key] = kept;\n  else delete store.perIp[key];\n}\nconst list = store.perIp[ip] || [];\nif (list.length >= 3 || store.global.length >= 30) {\n  return [{ json: { limited: 'yes' } }];\n}\nlist.push(now);\nstore.global.push(now);\nstore.perIp[ip] = list;\nreturn [{ json: { limited: 'no' } }];"
+      }
+    },
+    {
+      "id": "0fd5766f-7917-42fc-b1a4-cee0cf88f987",
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [448, 96],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.limited }}",
+              "operator": { "type": "string", "operation": "equals" },
+              "rightValue": "yes"
+            }
+          ],
+          "combinator": "and"
         }
       }
     },
     {
-      "name": "Rate Limit Check",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        224,
-        0
-      ],
+      "id": "8b705aba-959e-41da-a249-3562692a8ee9",
+      "name": "Respond Rate Limited",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [672, 0],
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const headers = $json.headers || {};\nconst ip = String(headers['x-forwarded-for'] || headers['x-real-ip'] || 'unknown').split(',')[0].trim();\nconst store = $getWorkflowStaticData('global');\nconst now = Date.now();\nstore.perIp = store.perIp || {};\nstore.global = (store.global || []).filter(t => now - t < 3600000);\nconst list = (store.perIp[ip] || []).filter(t => now - t < 600000);\nif (list.length >= 3 || store.global.length >= 30) { throw new Error('Too many demo calls from this network. Please try again in a few minutes.'); }\nlist.push(now);\nstore.perIp[ip] = list;\nstore.global.push(now);\nreturn [{ json: {} }];"
+        "respondWith": "json",
+        "responseBody": {
+          "error": "rate_limited",
+          "message": "Too many demo calls from this network. Please try again in a few minutes."
+        },
+        "options": { "responseCode": 429 }
       }
     },
     {
+      "id": "a777f8dd-5f31-469b-9f7c-8fa084675216",
       "name": "Create Retell Web Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        448,
-        0
-      ],
+      "position": [672, 192],
       "parameters": {
         "method": "POST",
         "url": "https://api.retellai.com/v3/create-web-call",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_RETELL_API_KEY"
-            }
+            { "name": "Authorization", "value": "Bearer YOUR_RETELL_API_KEY" }
           ]
         },
         "sendBody": true,
@@ -58,78 +82,36 @@
       }
     },
     {
+      "id": "9a88fed1-719b-4d2a-ade2-557b3bf05b07",
       "name": "Shape Token Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        672,
-        0
-      ],
+      "position": [896, 192],
       "parameters": {
         "mode": "runOnceForAllItems",
         "jsCode": "const d = $json;\nreturn [{ json: { callId: d.call_id, accessToken: d.access_token, transport: d.transport || 'livekit', iceServers: d.ice_servers } }];"
       }
     },
     {
+      "id": "c4bd9786-92d6-46d1-979b-4fb3077fdd11",
       "name": "Respond Token",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
-      "position": [
-        896,
-        0
-      ],
-      "parameters": {
-        "respondWith": "firstIncomingItem"
-      }
+      "position": [1120, 192],
+      "parameters": { "respondWith": "firstIncomingItem" }
     }
   ],
   "connections": {
-    "Ridgeworks Web Call Webhook": {
+    "Ridgeworks Web Call Webhook": { "main": [[{ "node": "Rate Limit Check", "type": "main", "index": 0 }]] },
+    "Rate Limit Check": { "main": [[{ "node": "Allowed?", "type": "main", "index": 0 }]] },
+    "Allowed?": {
       "main": [
-        [
-          {
-            "node": "Rate Limit Check",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{ "node": "Respond Rate Limited", "type": "main", "index": 0 }],
+        [{ "node": "Create Retell Web Call", "type": "main", "index": 0 }]
       ]
     },
-    "Rate Limit Check": {
-      "main": [
-        [
-          {
-            "node": "Create Retell Web Call",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Retell Web Call": {
-      "main": [
-        [
-          {
-            "node": "Shape Token Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Shape Token Response": {
-      "main": [
-        [
-          {
-            "node": "Respond Token",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
+    "Create Retell Web Call": { "main": [[{ "node": "Shape Token Response", "type": "main", "index": 0 }]] },
+    "Shape Token Response": { "main": [[{ "node": "Respond Token", "type": "main", "index": 0 }]] }
   },
-  "settings": {
-    "executionOrder": "v1"
-  }
+  "settings": { "executionOrder": "v1" }
 }

@@ -25,17 +25,17 @@ flowchart LR
 3. **n8n formats and sends the email** — call summary, captured details, transcript, recording link, and a **ballpark quote** computed from the same rates as the demo site's estimator:
    - Repair: `$450 – $1,200`
    - Replacement: sq ft × material rate — asphalt shingle `$5.50–$8`, standing-seam metal `$13–$19`, clay tile `$16–$24` per sq ft (150 m² is converted to ~1,615 sq ft; 2,200 sq ft assumed if size wasn't given)
-   - The email only goes out when `call_successful === true` **and** a valid caller email was captured — unfinished or early hang-ups send nothing.
+   - The email only goes out when `call_successful` is true (boolean `true` or the string `"true"`) **and** a valid caller email was captured — unfinished or early hang-ups send nothing. The live build also posts a short call alert to the owner on Telegram.
 4. **Owner notifications** — the estimate form appends a row to Google Sheets and pings Telegram.
 
 ## Repo contents
 
 | Path | What it is |
 |---|---|
-| [`workflows/ridgeworks-call-summary-email.json`](workflows/ridgeworks-call-summary-email.json) | n8n workflow: `call_analyzed` webhook → format summary + quote → Gmail |
+| [`workflows/ridgeworks-call-summary-email.json`](workflows/ridgeworks-call-summary-email.json) | n8n workflow: `call_analyzed` webhook → format summary + quote → Gmail (the live build adds owner Telegram) |
 | [`workflows/format-summary-email.js`](workflows/format-summary-email.js) | The readable Code-node source from that workflow |
-| [`workflows/ridgeworks-estimate-intake.json`](workflows/ridgeworks-estimate-intake.json) | n8n workflow: website estimate form → Google Sheets + Telegram |
-| [`workflows/ridgeworks-web-call-token.json`](workflows/ridgeworks-web-call-token.json) | n8n workflow: mints a Retell browser web-call token so the API key stays server-side |
+| [`workflows/ridgeworks-estimate-intake.json`](workflows/ridgeworks-estimate-intake.json) | n8n workflow: website estimate form → validate/rate-limit/honeypot → Google Sheets + Telegram |
+| [`workflows/ridgeworks-web-call-token.json`](workflows/ridgeworks-web-call-token.json) | n8n workflow: rate-limited Retell browser web-call token so the API key stays server-side |
 | [`retell/agent-prompt.md`](retell/agent-prompt.md) | The voice agent's system prompt and 11-step call workflow |
 | [`retell/agent-settings.md`](retell/agent-settings.md) | Voice, cadence, webhook events and post-call extraction fields |
 | [`media/speed-to-lead-poster.jpg`](media/speed-to-lead-poster.jpg) | Poster frame from the live recording |
@@ -64,8 +64,8 @@ The website side (the Ridgeline demo page, roof inspector, estimator, browser-ca
 
 - **Disclose that the caller is talking to an AI** in the greeting (required in some jurisdictions, and this repo's prompt says it only if asked).
 - **Consent + privacy:** calls are recorded/transcribed. Add a privacy notice and recording consent appropriate to your state/country; shorten the data-retention window if needed.
-- **Harden the public endpoints:** the token webhook has a basic in-memory throttle (3 calls per IP per 10 min, 30 per hour globally) and the summary webhook requires `?key=YOUR_WEBHOOK_SECRET`; for public traffic add a CAPTCHA/Turnstile and verify Retell's `x-retell-signature`.
-- **Move the Retell API key into an n8n credential** (Header Auth) instead of the HTTP node header.
+- **Harden the public endpoints:** the token webhook uses per-IP (3 per 10 min) and global (30 per hour) throttles stored in workflow static data, pruning stale IP buckets; the estimate form validates fields, rejects honeypot fills and allows 3 per IP per 10 min, 20 per hour globally; the summary webhook requires `?key=YOUR_WEBHOOK_SECRET`. For real public traffic add a CAPTCHA/Turnstile and verify Retell's `x-retell-signature`.
+- **Move the Retell API key into an n8n credential** (Header Auth) instead of the HTTP node header. (Still open in the live build.)
 - **Replace the tailwind fallbacks:** demo quote rates, inspection windows and the fictional company details are sample content, not advice on real pricing.
 - **GoHighLevel / CRM / Google Calendar** can replace the Sheet + email notifications without changing the Retell side.
 

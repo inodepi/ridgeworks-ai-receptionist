@@ -14,7 +14,8 @@ const intent = (s(custom.intent) || 'unknown').toLowerCase();
 const rawEmail = s(custom.caller_email).trim();
 const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
 const to = rawEmail;
-const shouldSend = emailOk && analysis.call_successful === true;
+const succeeded = analysis.call_successful === true || String(analysis.call_successful) === 'true';
+const shouldSend = emailOk && succeeded;
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const rt = s(custom.roof_type).toLowerCase();
 const mats = {
